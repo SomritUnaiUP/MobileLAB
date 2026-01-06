@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0f1a">
+    <title>💡 Light Sensor - Physics Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 15px;
+            padding-bottom: 100px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            color: #888;
+            font-size: 0.85rem;
+        }
+        
+        .group-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .status-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #f44336;
+        }
+        
+        .status-indicator.connected {
+            background: #4CAF50;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .status-text {
+            font-size: 0.9rem;
+            color: #ccc;
+            flex: 1;
+        }
+        
+        .lux-card {
+            text-align: center;
+            border: 2px solid #e94560;
+        }
+        
+        .lux-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        
+        .lux-value {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #e94560;
+            line-height: 1;
+        }
+        
+        .lux-unit {
+            font-size: 1.3rem;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .lux-level {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.1);
+            font-weight: 600;
+        }
+        
+        .indicator-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .indicator-bar {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+            width: 0%;
+            background: #e94560;
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .stat-card {
+            background: rgba(26, 26, 46, 0.95);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: #888;
+        }
+        
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .stat-unit {
+            font-size: 0.65rem;
+            color: #888;
+        }
+        
+        .chart-container {
+            height: 160px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+        }
+        
+        .btn-scan { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .btn-disconnect { background: linear-gradient(135deg, #f44336, #d32f2f); }
+        .btn-reset { background: linear-gradient(135deg, #ff9800, #f57c00); }
+        .btn-export { background: linear-gradient(135deg, #9c27b0, #7b1fa2); }
+        
+        .hidden { display: none !important; }
+        
+        .debug-card {
+            background: rgba(33, 150, 243, 0.1);
+            border: 1px solid #2196F3;
+            font-size: 0.8rem;
+        }
+        
+        .debug-card h3 {
+            color: #2196F3;
+            margin-bottom: 10px;
+        }
+        
+        .debug-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .debug-label { color: #888; }
+        .debug-value { color: #fff; font-weight: 500; }
+        .debug-ok { color: #4CAF50; }
+        .debug-error { color: #f44336; }
+        .debug-warning { color: #ff9800; }
+        
+        .error-card {
+            background: rgba(244, 67, 54, 0.15);
+            border: 1px solid #f44336;
+        }
+        
+        .error-card h3 {
+            color: #f44336;
+            margin-bottom: 10px;
+        }
+        
+        .error-card p {
+            font-size: 0.85rem;
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+        
+        .error-card code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .data-log {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+        
+        .log-entry { color: #4CAF50; margin-bottom: 2px; }
+        
+        .ref-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+        
+        .ref-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💡 Light Sensor</h1>
+            <p>Physics Laboratory - MAX44009 + ESP32</p>
+            <div class="group-badge hidden" id="groupBadge">Group --</div>
+        </div>
+        
+        <!-- Debug Info -->
+        <div class="card debug-card" id="debugCard">
+            <h3>🔧 System Check</h3>
+            <div class="debug-item">
+                <span class="debug-label">Web Bluetooth API:</span>
+                <span class="debug-value" id="debugBLE">Checking...</span>
+            </div>
+            <div class="debug-item">
+                <span class="debug-label">Protocol:</span>
+                <span class="debug-value" id="debugProtocol">Checking...</span>
+            </div>
+            <div class="debug-item">
+                <span class="debug-label">Browser:</span>
+                <span class="debug-value" id="debugBrowser">Checking...</span>
+            </div>
+            <div class="debug-item">
+                <span class="debug-label">Platform:</span>
+                <span class="debug-value" id="debugPlatform">Checking...</span>
+            </div>
+        </div>
+        
+        <!-- Error Card (shown if not supported) -->
+        <div class="card error-card hidden" id="errorCard">
+            <h3>⚠️ ไม่สามารถใช้งานได้</h3>
+            <div id="errorMessage"></div>
+        </div>
+        
+        <!-- Main Content -->
+        <div id="mainContent">
+            <!-- Status -->
+            <div class="card status-card">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">กดปุ่ม "Scan" เพื่อค้นหาเซนเซอร์</span>
+            </div>
+            
+            <!-- Main Lux Display -->
+            <div class="card lux-card" id="luxCard">
+                <div class="lux-label">ความเข้มแสง (Light Intensity)</div>
+                <div class="lux-value" id="luxValue">0.00</div>
+                <div class="lux-unit">lux</div>
+                <div class="lux-level" id="luxLevel">--</div>
+                <div class="indicator-bar-container">
+                    <div class="indicator-bar" id="indicatorBar"></div>
+                </div>
+            </div>
+            
+            <!-- Statistics -->
+            <div class="stats-container hidden" id="statsContainer">
+                <div class="stat-card">
+                    <div class="stat-label">สูงสุด (Max)</div>
+                    <div class="stat-value" id="maxLux">0.00</div>
+                    <div class="stat-unit">lux</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">ต่ำสุด (Min)</div>
+                    <div class="stat-value" id="minLux">0.00</div>
+                    <div class="stat-unit">lux</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">เฉลี่ย (Avg)</div>
+                    <div class="stat-value" id="avgLux">0.00</div>
+                    <div class="stat-unit">lux</div>
+                </div>
+            </div>
+            
+            <!-- Chart -->
+            <div class="card hidden" id="chartCard">
+                <h3 style="margin-bottom: 10px; font-size: 0.95rem;">📈 กราฟแบบ Real-time</h3>
+                <div class="chart-container">
+                    <canvas id="luxChart"></canvas>
+                </div>
+                <div style="font-size: 0.7rem; color: #666; text-align: center; margin-top: 5px;" id="timestamp">--</div>
+            </div>
+            
+            <!-- Data Log -->
+            <div class="card hidden" id="logCard">
+                <h3 style="margin-bottom: 10px; font-size: 0.95rem;">📝 บันทึกข้อมูล</h3>
+                <div class="data-log" id="dataLog"></div>
+                <p style="font-size: 0.75rem; color: #888; margin-top: 8px;">
+                    จำนวนข้อมูล: <span id="dataCount">0</span> รายการ
+                </p>
+            </div>
+            
+            <!-- Reference -->
+            <div class="card">
+                <h3 style="margin-bottom: 12px; font-size: 0.95rem;">📊 ระดับความเข้มแสงอ้างอิง</h3>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #1a1a2e;"></div>
+                    <span>&lt; 1 lux: มืดมาก</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #16213e;"></div>
+                    <span>1-50 lux: มืด</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #0f3460;"></div>
+                    <span>50-200 lux: สลัว</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #e94560;"></div>
+                    <span>200-500 lux: ปกติ</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #ffc107;"></div>
+                    <span>500-1000 lux: สว่าง</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #ff9800;"></div>
+                    <span>1000-10000 lux: แสงกลางวัน</span>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-dot" style="background: #ff5722;"></div>
+                    <span>&gt; 10000 lux: แสงแดดจัด</span>
+                </div>
+            </div>
+            
+            <!-- Buttons -->
+            <div id="buttonContainer">
+                <button class="btn btn-scan" id="btnScan" onclick="startScan()">
+                    🔍 ค้นหาเซนเซอร์ (Scan)
+                </button>
+                <button class="btn btn-disconnect hidden" id="btnDisconnect" onclick="disconnect()">
+                    ❌ ตัดการเชื่อมต่อ
+                </button>
+                <button class="btn btn-reset hidden" id="btnReset" onclick="resetStats()">
+                    🔄 รีเซ็ตสถิติ
+                </button>
+                <button class="btn btn-export hidden" id="btnExport" onclick="exportData()">
+                    📥 Export ข้อมูล (CSV)
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // BLE UUIDs
+        const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+        const CHARACTERISTIC_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+        
+        // State
+        let device = null;
+        let characteristic = null;
+        let isConnected = false;
+        let currentGroupNumber = null;
+        let luxHistory = new Array(50).fill(0);
+        let maxLux = 0;
+        let minLux = Infinity;
+        let sumLux = 0;
+        let countLux = 0;
+        let chart = null;
+        let dataRecords = [];
+        
+        // Debug info
+        function checkSystem() {
+            // Check Web Bluetooth
+            const hasBLE = !!navigator.bluetooth;
+            document.getElementById('debugBLE').textContent = hasBLE ? '✓ Supported' : '✗ Not Supported';
+            document.getElementById('debugBLE').className = 'debug-value ' + (hasBLE ? 'debug-ok' : 'debug-error');
+            
+            // Check Protocol
+            const protocol = window.location.protocol;
+            const isSecure = protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            document.getElementById('debugProtocol').textContent = protocol + (isSecure ? ' ✓' : ' (ต้องใช้ HTTPS)');
+            document.getElementById('debugProtocol').className = 'debug-value ' + (isSecure ? 'debug-ok' : 'debug-warning');
+            
+            // Check Browser
+            const ua = navigator.userAgent;
+            let browser = 'Unknown';
+            if (ua.includes('Edg/')) browser = 'Microsoft Edge ✓';
+            else if (ua.includes('Chrome/')) browser = 'Google Chrome ✓';
+            else if (ua.includes('Firefox/')) browser = 'Firefox (Limited support)';
+            else if (ua.includes('Safari/') && !ua.includes('Chrome')) browser = 'Safari ✗ (Not supported)';
+            document.getElementById('debugBrowser').textContent = browser;
+            document.getElementById('debugBrowser').className = 'debug-value ' + 
+                (browser.includes('✓') ? 'debug-ok' : browser.includes('✗') ? 'debug-error' : 'debug-warning');
+            
+            // Check Platform
+            const platform = navigator.platform || 'Unknown';
+            const isAndroid = ua.includes('Android');
+            const isIOS = /iPad|iPhone|iPod/.test(ua);
+            let platformText = platform;
+            if (isAndroid) platformText = 'Android ✓';
+            else if (isIOS) platformText = 'iOS ✗ (ไม่รองรับ Web Bluetooth)';
+            else if (platform.includes('Win')) platformText = 'Windows ✓';
+            else if (platform.includes('Mac')) platformText = 'macOS ✓';
+            else if (platform.includes('Linux')) platformText = 'Linux ✓';
+            document.getElementById('debugPlatform').textContent = platformText;
+            document.getElementById('debugPlatform').className = 'debug-value ' + 
+                (platformText.includes('✗') ? 'debug-error' : 'debug-ok');
+            
+            // Show error if not supported
+            if (!hasBLE) {
+                document.getElementById('errorCard').classList.remove('hidden');
+                document.getElementById('btnScan').disabled = true;
+                
+                let errorMsg = '<p><strong>สาเหตุที่เป็นไปได้:</strong></p>';
+                
+                if (isIOS) {
+                    errorMsg += '<p>• iOS/Safari ไม่รองรับ Web Bluetooth</p>';
+                    errorMsg += '<p>• กรุณาใช้ <strong>Android + Chrome</strong> แทน</p>';
+                } else if (protocol === 'file:') {
+                    errorMsg += '<p>• เปิดไฟล์โดยตรง (file://) ไม่รองรับ</p>';
+                    errorMsg += '<p>• ต้องเปิดผ่าน HTTPS หรือ localhost</p>';
+                    errorMsg += '<p><br><strong>วิธีแก้ไข:</strong></p>';
+                    errorMsg += '<p>1. ใช้ Live Server ใน VS Code</p>';
+                    errorMsg += '<p>2. หรือรันคำสั่ง: <code>python -m http.server 8000</code></p>';
+                    errorMsg += '<p>3. แล้วเปิด <code>http://localhost:8000</code></p>';
+                } else if (!browser.includes('✓')) {
+                    errorMsg += '<p>• Browser ไม่รองรับ Web Bluetooth</p>';
+                    errorMsg += '<p>• กรุณาใช้ Chrome หรือ Edge</p>';
+                }
+                
+                document.getElementById('errorMessage').innerHTML = errorMsg;
+            }
+            
+            return hasBLE && (isSecure || protocol === 'file:');
+        }
+        
+        // Run check on load
+        checkSystem();
+        
+        // Initialize Chart
+        function initChart() {
+            const ctx = document.getElementById('luxChart').getContext('2d');
+            chart = {
+                ctx: ctx,
+                draw: function(data) {
+                    const canvas = ctx.canvas;
+                    const width = canvas.width = canvas.offsetWidth * 2;
+                    const height = canvas.height = canvas.offsetHeight * 2;
+                    ctx.scale(2, 2);
+                    
+                    const actualWidth = width / 2;
+                    const actualHeight = height / 2;
+                    
+                    ctx.fillStyle = '#1a1a2e';
+                    ctx.fillRect(0, 0, actualWidth, actualHeight);
+                    
+                    const maxVal = Math.max(...data, 100);
+                    
+                    // Grid
+                    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                    ctx.lineWidth = 0.5;
+                    for (let i = 0; i <= 4; i++) {
+                        const y = (actualHeight / 4) * i;
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.lineTo(actualWidth, y);
+                        ctx.stroke();
+                    }
+                    
+                    // Line
+                    ctx.strokeStyle = '#e94560';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    const step = actualWidth / (data.length - 1);
+                    data.forEach((val, i) => {
+                        const x = i * step;
+                        const y = actualHeight - (val / maxVal) * (actualHeight - 20) - 10;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+                }
+            };
+        }
+        
+        function getLuxLevel(lux) {
+            if (lux < 1) return { text: 'มืดมาก', color: '#1a1a2e' };
+            if (lux < 50) return { text: 'มืด', color: '#16213e' };
+            if (lux < 200) return { text: 'สลัว', color: '#0f3460' };
+            if (lux < 500) return { text: 'ปกติ', color: '#e94560' };
+            if (lux < 1000) return { text: 'สว่าง', color: '#ffc107' };
+            if (lux < 10000) return { text: 'แสงกลางวัน', color: '#ff9800' };
+            return { text: 'แสงแดดจัด', color: '#ff5722' };
+        }
+        
+        function updateUI(lux) {
+            const level = getLuxLevel(lux);
+            
+            document.getElementById('luxValue').textContent = lux.toFixed(2);
+            document.getElementById('luxValue').style.color = level.color;
+            document.getElementById('luxLevel').textContent = level.text;
+            document.getElementById('luxLevel').style.color = level.color;
+            document.getElementById('luxCard').style.borderColor = level.color;
+            
+            const percentage = Math.min(lux / 10000 * 100, 100);
+            document.getElementById('indicatorBar').style.width = percentage + '%';
+            document.getElementById('indicatorBar').style.background = level.color;
+            
+            // Statistics
+            maxLux = Math.max(maxLux, lux);
+            minLux = Math.min(minLux, lux);
+            sumLux += lux;
+            countLux++;
+            
+            document.getElementById('maxLux').textContent = maxLux.toFixed(2);
+            document.getElementById('minLux').textContent = minLux === Infinity ? '0.00' : minLux.toFixed(2);
+            document.getElementById('avgLux').textContent = (sumLux / countLux).toFixed(2);
+            
+            // Chart
+            luxHistory.push(lux);
+            luxHistory.shift();
+            if (chart) chart.draw(luxHistory);
+            
+            // Timestamp
+            const now = new Date();
+            document.getElementById('timestamp').textContent = 'อัพเดท: ' + now.toLocaleTimeString('th-TH');
+            
+            // Data log
+            dataRecords.push({
+                time: now.toISOString(),
+                lux: lux,
+                group: currentGroupNumber
+            });
+            
+            const logHtml = dataRecords.slice(-20).reverse().map(r => 
+                `<div class="log-entry">${new Date(r.time).toLocaleTimeString('th-TH')} | ${r.lux.toFixed(2)} lux</div>`
+            ).join('');
+            document.getElementById('dataLog').innerHTML = logHtml;
+            document.getElementById('dataCount').textContent = dataRecords.length;
+        }
+        
+        async function startScan() {
+            try {
+                document.getElementById('btnScan').disabled = true;
+                document.getElementById('btnScan').textContent = '🔍 กำลังค้นหา...';
+                document.getElementById('statusText').textContent = 'กำลังค้นหาเซนเซอร์... (เลือกอุปกรณ์ในหน้าต่างที่ปรากฏ)';
+                
+                console.log('Starting BLE scan...');
+                console.log('Looking for devices with namePrefix: LightSensor-G or name: ESP32-LightSensor');
+                
+                // Request device - ใช้ acceptAllDevices สำหรับ debug
+                device = await navigator.bluetooth.requestDevice({
+                    // ใช้ filter แบบกว้างขึ้น
+                    filters: [
+                        { namePrefix: 'LightSensor' },
+                        { namePrefix: 'ESP32' }
+                    ],
+                    optionalServices: [SERVICE_UUID]
+                });
+                
+                console.log('Device selected:', device.name);
+                
+                // Extract group number
+                const name = device.name;
+                if (name && name.includes('-G')) {
+                    currentGroupNumber = parseInt(name.split('-G')[1]) || 0;
+                } else {
+                    currentGroupNumber = 0;
+                }
+                
+                document.getElementById('statusText').textContent = `พบ ${name} - กำลังเชื่อมต่อ...`;
+                
+                await connectToDevice();
+                
+            } catch (error) {
+                console.error('Scan error:', error);
+                
+                let errorMsg = 'เกิดข้อผิดพลาด: ';
+                if (error.name === 'NotFoundError') {
+                    errorMsg = 'ยกเลิกการค้นหา หรือไม่พบอุปกรณ์';
+                } else if (error.message.includes('User cancelled')) {
+                    errorMsg = 'ยกเลิกโดยผู้ใช้';
+                } else if (error.message.includes('Bluetooth adapter not available')) {
+                    errorMsg = 'ไม่พบ Bluetooth - กรุณาเปิด Bluetooth';
+                } else {
+                    errorMsg += error.message;
+                }
+                
+                document.getElementById('statusText').textContent = errorMsg;
+                document.getElementById('btnScan').disabled = false;
+                document.getElementById('btnScan').textContent = '🔍 ค้นหาเซนเซอร์ (Scan)';
+            }
+        }
+        
+        async function connectToDevice() {
+            try {
+                console.log('Connecting to GATT server...');
+                device.addEventListener('gattserverdisconnected', onDisconnected);
+                
+                const server = await device.gatt.connect();
+                console.log('Connected to GATT server');
+                
+                console.log('Getting service:', SERVICE_UUID);
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                console.log('Service found');
+                
+                console.log('Getting characteristic:', CHARACTERISTIC_UUID);
+                characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+                console.log('Characteristic found');
+                
+                await characteristic.startNotifications();
+                console.log('Notifications started');
+                
+                characteristic.addEventListener('characteristicvaluechanged', onValueChanged);
+                
+                // Connected!
+                isConnected = true;
+                document.getElementById('statusIndicator').classList.add('connected');
+                document.getElementById('statusText').textContent = `เชื่อมต่อกับ ${device.name} แล้ว`;
+                
+                // Show group badge
+                if (currentGroupNumber) {
+                    document.getElementById('groupBadge').textContent = `Group ${currentGroupNumber}`;
+                    document.getElementById('groupBadge').classList.remove('hidden');
+                }
+                
+                // Show/hide elements
+                document.getElementById('btnScan').classList.add('hidden');
+                document.getElementById('btnDisconnect').classList.remove('hidden');
+                document.getElementById('btnReset').classList.remove('hidden');
+                document.getElementById('btnExport').classList.remove('hidden');
+                document.getElementById('statsContainer').classList.remove('hidden');
+                document.getElementById('chartCard').classList.remove('hidden');
+                document.getElementById('logCard').classList.remove('hidden');
+                
+                // Hide debug card after successful connection
+                document.getElementById('debugCard').classList.add('hidden');
+                
+                initChart();
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                document.getElementById('statusText').textContent = 'เชื่อมต่อไม่สำเร็จ: ' + error.message;
+                document.getElementById('btnScan').disabled = false;
+                document.getElementById('btnScan').textContent = '🔍 ค้นหาเซนเซอร์ (Scan)';
+            }
+        }
+        
+        function onValueChanged(event) {
+            const value = event.target.value;
+            const decoder = new TextDecoder('utf-8');
+            const dataStr = decoder.decode(value);
+            
+            console.log('Received:', dataStr);
+            
+            let lux;
+            if (dataStr.includes(':')) {
+                const parts = dataStr.split(':');
+                currentGroupNumber = parseInt(parts[0]);
+                lux = parseFloat(parts[1]);
+            } else {
+                lux = parseFloat(dataStr);
+            }
+            
+            if (!isNaN(lux)) {
+                updateUI(lux);
+            }
+        }
+        
+        function onDisconnected() {
+            console.log('Device disconnected');
+            isConnected = false;
+            document.getElementById('statusIndicator').classList.remove('connected');
+            document.getElementById('statusText').textContent = 'การเชื่อมต่อถูกตัด';
+            
+            document.getElementById('btnScan').classList.remove('hidden');
+            document.getElementById('btnScan').disabled = false;
+            document.getElementById('btnScan').textContent = '🔍 ค้นหาเซนเซอร์ (Scan)';
+            document.getElementById('btnDisconnect').classList.add('hidden');
+            document.getElementById('btnReset').classList.add('hidden');
+            document.getElementById('btnExport').classList.add('hidden');
+            document.getElementById('groupBadge').classList.add('hidden');
+            document.getElementById('debugCard').classList.remove('hidden');
+        }
+        
+        async function disconnect() {
+            if (device && device.gatt.connected) {
+                await device.gatt.disconnect();
+            }
+            onDisconnected();
+        }
+        
+        function resetStats() {
+            maxLux = 0;
+            minLux = Infinity;
+            sumLux = 0;
+            countLux = 0;
+            luxHistory = new Array(50).fill(0);
+            dataRecords = [];
+            
+            document.getElementById('maxLux').textContent = '0.00';
+            document.getElementById('minLux').textContent = '0.00';
+            document.getElementById('avgLux').textContent = '0.00';
+            document.getElementById('dataLog').innerHTML = '';
+            document.getElementById('dataCount').textContent = '0';
+            
+            if (chart) chart.draw(luxHistory);
+        }
+        
+        function exportData() {
+            if (dataRecords.length === 0) {
+                alert('ยังไม่มีข้อมูลให้ Export');
+                return;
+            }
+            
+            let csv = 'Time,Lux,Group\n';
+            dataRecords.forEach(r => {
+                csv += `${r.time},${r.lux.toFixed(4)},${r.group || ''}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const filename = `light_sensor_group${currentGroupNumber || 'X'}_${new Date().toISOString().slice(0,10)}.csv`;
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert(`บันทึก ${filename} แล้ว (${dataRecords.length} รายการ)`);
+        }
+    </script>
+</body>
+</html>
